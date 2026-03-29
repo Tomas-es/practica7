@@ -1,29 +1,38 @@
 { ================== CONFIGURACIÓN DEL COMPILADOR ================== }
+{ Se activan opciones de seguridad, depuración y control de errores }
 
-{$mode objfpc}
-{$H+}
-{$R+}
-{$Q+}
-{$V+}
-{$D+}
-{$warnings on}
-{$T+}
-{$X-}
+{$mode objfpc}   // Modo moderno de Object Pascal
+{$H+}            // Strings tipo AnsiString (dinámicos)
+{$R+}            // Comprobación de rangos
+{$Q+}            // Comprobación de overflow
+{$V+}            // Verificación de parámetros tipo var
+{$D+}            // Información de depuración
+{$warnings on}   // Activar advertencias
+{$T+}            // Punteros tipados
+{$X-}            // Sintaxis extendida desactivada
 
 { ================================================================ }
 
 program practica7;
+
+{ Permite mejor manejo de caracteres en sistemas Unix (UTF-8) }
 uses cwstring;
 
 const
-    NumNotas = 5;
-    NifMax = 1000;
+    NumNotas = 5;     // Número de notas por alumno
+    NifMax = 1000;   // Límite del número de NIF (simplificado)
 
 type
+    { Tipo de entrada de datos }
     TipoEntrada = (Extraordinaria, Ordinaria, FIN);
+
+    { Matrícula solo puede ser Extraordinaria u Ordinaria (no FIN) }
     TipoMatricula = Extraordinaria..Ordinaria;
+
     TipoCurso = integer;
     TipoGrupo = char;
+
+    { NIF simplificado }
     TipoNumeroNif = 1..NifMax;
 
     TipoNif = record
@@ -31,14 +40,18 @@ type
         letra: char;
     end;
 
+    { Asignaturas disponibles }
     TipoAsignatura = (Matematicas, Fisica, Geografia);
+
     TipoNumNota = real;
 
+    { Nota de una asignatura }
     TipoNotas = record
         asignatura: TipoAsignatura;
         numero: TipoNumNota;
     end;
 
+    { Estructura completa de un alumno }
     TipoAlumno = record
         entrada: TipoEntrada;
         matricula: TipoMatricula;
@@ -48,9 +61,8 @@ type
         nota: array[1..NumNotas] of TipoNotas;
     end;
 
-{ ================== NUEVO: INSTRUCCIONES ================== }
-{ Se añaden para que el usuario use números en lugar de texto,
-  evitando problemas con acentos y errores de escritura }
+{ ================== INSTRUCCIONES ================== }
+{ Muestra al usuario cómo introducir los datos correctamente }
 procedure instrucciones;
 begin
   writeln('===== INSTRUCCIONES =====');
@@ -68,8 +80,8 @@ begin
   writeln;
 end;
 
-{ ================== NUEVO: FUNCION PARA MOSTRAR ENUM ================== }
-{ Convierte la asignatura (enum) a texto legible }
+{ ================== CONVERSIÓN ENUM A TEXTO ================== }
+{ Permite mostrar por pantalla una asignatura en formato legible }
 function asignaturaToStr(a: TipoAsignatura): string;
 begin
   case a of
@@ -79,15 +91,18 @@ begin
   end;
 end;
 
+{ ================== LECTURA DE UN ALUMNO ================== }
+{ Lee todos los datos de un alumno desde teclado }
+{ ok indica si se debe continuar o finalizar (FIN) }
 procedure leeralumno(var a: TipoAlumno; var ok: boolean);
 var
-  opcion: integer; { MODIFICACIÓN: usamos enteros en lugar de strings }
+  opcion: integer;  // Variable auxiliar para menús numéricos
   i: integer;
 begin
   writeln('Introduce el tipo de entrada:');
   readln(opcion);
 
-  { MODIFICACIÓN: uso de menú numérico en lugar de texto }
+  { Traducción de número a enumerado }
   case opcion of
     1: a.entrada := Extraordinaria;
     2: a.entrada := Ordinaria;
@@ -98,11 +113,12 @@ begin
     exit;
   end;
 
+  { Si se introduce FIN, se termina la entrada de datos }
   ok := a.entrada <> FIN;
 
   if ok then
   begin
-    { MODIFICACIÓN: lectura de matrícula mediante número }
+    { Lectura de matrícula mediante menú }
     writeln('Introduce matricula:');
     readln(opcion);
 
@@ -114,6 +130,7 @@ begin
       a.matricula := Ordinaria;
     end;
 
+    { Resto de datos básicos }
     writeln('Introduce curso (numero entero):');
     readln(a.curso);
 
@@ -126,12 +143,13 @@ begin
     writeln('Introduce NIF letra:');
     readln(a.nif.letra);
 
+    { Lectura de las notas }
     for i := 1 to NumNotas do
     begin
       writeln('Introduce asignatura ', i, ':');
       readln(opcion);
 
-      { MODIFICACIÓN: asignaturas por número en lugar de texto }
+      { Traducción número -> asignatura }
       case opcion of
         1: a.nota[i].asignatura := Matematicas;
         2: a.nota[i].asignatura := Fisica;
@@ -147,6 +165,8 @@ begin
   end;
 end;
 
+{ ================== SUMA DE NOTAS ================== }
+{ Devuelve la suma total de las notas de un alumno }
 function sumarnotas(a: TipoAlumno): real;
 var
     i: integer;
@@ -156,11 +176,14 @@ begin
         sumarnotas := sumarnotas + a.nota[i].numero;
 end;
 
+{ ================== MEDIA DE UN ALUMNO ================== }
 function medianotas(a: TipoAlumno): real;
 begin
     medianotas := sumarnotas(a) / NumNotas;
 end;
 
+{ ================== ORDENAR NOTAS ================== }
+{ Ordena las notas de mayor a menor (método burbuja) }
 procedure ordenarnotas(var a: TipoAlumno);
 var
     i, j: integer;
@@ -176,21 +199,25 @@ begin
             end;
 end;
 
+{ ================== MEDIA GLOBAL ================== }
+{ Calcula la media de todos los alumnos }
 function mediaalumnos(mt: real; na: integer): real;
 begin
     mediaalumnos := mt / na;
 end;
 
+{ ================== ESCRITURA DE RESULTADOS ================== }
+{ Muestra la información del mejor alumno y estadísticas }
 procedure escribirnotas(a: TipoAlumno; mt: real; na: integer);
 var
     i: integer;
     copia: TipoAlumno;
 begin
-    { MODIFICACIÓN: copia para no alterar el original }
+    { Se usa copia para no modificar el alumno original al ordenar }
     copia := a;
     ordenarnotas(copia);
 
-    { MODIFICACIÓN: evitar división por cero }
+    { Evitar división por cero }
     if na > 0 then
         writeln('Media total: ', mediaalumnos(mt, na):0:2)
     else
@@ -201,51 +228,55 @@ begin
 
     writeln('Mejor: ', medianotas(a):0:2);
     writeln('Mejor alumno:');
+
+    { Datos identificativos }
     write('NIF ', a.nif.numero, ' ');
     write(a.nif.letra, ' Curso ');
     writeln(a.curso, ' ', a.grupo);
 
     writeln('Matricula ', a.matricula);
 
+    { Mostrar notas ordenadas }
     for i := 1 to NumNotas do
     begin
-        { MODIFICACIÓN: usamos función para mostrar texto en lugar del enum }
         write(asignaturaToStr(copia.nota[i].asignatura), ' ');
         writeln(copia.nota[i].numero:0:2);
     end;
 end;
 
+{ ================== PROGRAMA PRINCIPAL ================== }
 var
-    a: TipoAlumno;
-    ok: boolean;
-    best: TipoAlumno;
+    a: TipoAlumno;      // Alumno actual
+    ok: boolean;        // Control de fin de entrada
+    best: TipoAlumno;   // Mejor alumno
     numalumnos: integer;
     mediatotal: real;
 
 begin
-    { MODIFICACIÓN: mostramos instrucciones al inicio }
-    instrucciones;
+    instrucciones;  // Mostrar instrucciones al usuario
 
     numalumnos := 0;
     mediatotal := 0.0;
 
     leeralumno(a, ok);
 
-    { MODIFICACIÓN: inicialización segura }
+    { Inicialización segura del mejor alumno }
     if ok then
         best := a;
 
+    { Bucle principal de lectura }
     while ok do
     begin
         mediatotal := mediatotal + medianotas(a);
         numalumnos := numalumnos + 1;
 
-        { MODIFICACIÓN: comparación antes de leer siguiente }
+        { Actualizar mejor alumno }
         if medianotas(a) >= medianotas(best) then
             best := a;
 
         leeralumno(a, ok);
     end;
 
+    { Mostrar resultados finales }
     escribirnotas(best, mediatotal, numalumnos);
 end.
