@@ -1,41 +1,44 @@
 { ================== CONFIGURACIÓN DEL COMPILADOR ================== }
 
-{$mode objfpc}   // Modo Object Pascal moderno
-{$H+}            // Usa AnsiString
-{$R+}            // Range checking
-{$Q+}            // Overflow checking
-{$V+}            // Verificación de strings tipo var
-{$D+}            // Información de depuración
-{$warnings on}   // Activar advertencias
-{$T+}            // Punteros tipados
-{$X-}            // Sintaxis extendida desactivada
+{$mode objfpc}
+{$H+}
+{$R+}
+{$Q+}
+{$V+}
+{$D+}
+{$warnings on}
+{$T+}
+{$X-}
 
 { ================================================================ }
 
 program practica7;
-// Por cofirmar la compatibilidad con UTF8
 uses cwstring;
+
 const
     NumNotas = 5;
     NifMax = 1000;
 
 type
     TipoEntrada = (Extraordinaria, Ordinaria, FIN);
-    // Solo el rango es válido excluyendo FIN
     TipoMatricula = Extraordinaria..Ordinaria;
     TipoCurso = integer;
     TipoGrupo = char;
     TipoNumeroNif = 1..NifMax;
+
     TipoNif = record
         numero: TipoNumeroNif;
         letra: char;
     end;
+
     TipoAsignatura = (Matematicas, Fisica, Geografia);
     TipoNumNota = real;
+
     TipoNotas = record
         asignatura: TipoAsignatura;
         numero: TipoNumNota;
     end;
+
     TipoAlumno = record
         entrada: TipoEntrada;
         matricula: TipoMatricula;
@@ -45,7 +48,6 @@ type
         nota: array[1..NumNotas] of TipoNotas;
     end;
 
-// Ojo, paso por referencia
 procedure leeralumno(var a: TipoAlumno; var ok: boolean);
 var
   s: string;
@@ -53,7 +55,7 @@ var
 begin
   writeln('Introduce el tipo de entrada (Extraordinaria, Ordinaria o FIN):');
   readln(s);
-  
+
   if s = 'Extraordinaria' then
     a.entrada := Extraordinaria
   else if s = 'Ordinaria' then
@@ -71,9 +73,13 @@ begin
 
   if ok then
   begin
-    // Cuidado con los acentos
+    { MODIFICACIÓN: ahora sí leemos la matrícula en lugar de asignarla automáticamente }
     writeln('Introduce matrícula (Extraordinaria u Ordinaria):');
-    a.matricula := a.entrada;
+    readln(s);
+    if s = 'Extraordinaria' then
+      a.matricula := Extraordinaria
+    else
+      a.matricula := Ordinaria;
 
     writeln('Introduce curso (número entero):');
     readln(a.curso);
@@ -89,17 +95,18 @@ begin
 
     for i := 1 to NumNotas do
     begin
-      writeln('Introduce asignatura ', i, ' (Matemáticas, Física, Geografía):');
+      writeln('Introduce asignatura ', i, ' (Matematicas, Fisica, Geografia):');
       readln(s);
-      if s = 'Matemáticas' then
+
+      if s = 'Matematicas' then
         a.nota[i].asignatura := Matematicas
-      else if s = 'Física' then
+      else if s = 'Fisica' then
         a.nota[i].asignatura := Fisica
-      else if s = 'Geografía' then
+      else if s = 'Geografia' then
         a.nota[i].asignatura := Geografia
       else
       begin
-        writeln('Asignatura no válida. Se asigna Matemáticas por defecto.');
+        writeln('Asignatura no válida. Se asigna Matematicas por defecto.');
         a.nota[i].asignatura := Matematicas;
       end;
 
@@ -111,20 +118,16 @@ end;
 
 function sumarnotas(a: TipoAlumno): real;
 var
-    suma: real;
     i: integer;
 begin
-    suma := 0.0;
+    sumarnotas := 0.0;
     for i := 1 to NumNotas do
-    begin
-        suma := suma + a.nota[i].numero;
-    end;
-    result := suma;
+        sumarnotas := sumarnotas + a.nota[i].numero;
 end;
 
 function medianotas(a: TipoAlumno): real;
 begin
-    result := sumarnotas(a) / NumNotas;
+    medianotas := sumarnotas(a) / NumNotas;
 end;
 
 procedure ordenarnotas(var a: TipoAlumno);
@@ -150,19 +153,33 @@ end;
 procedure escribirnotas(a: TipoAlumno; mt: real; na: integer);
 var
     i: integer;
+    copia: TipoAlumno;
 begin
-    ordenarnotas(a);
-    writeln('Media total: ', mediaalumnos(mt, na):0:2);
+    { MODIFICACIÓN: trabajamos con una copia para no alterar el orden original }
+    copia := a;
+    ordenarnotas(copia);
+
+    { MODIFICACIÓN: control de división por cero }
+    if na > 0 then
+        writeln('Media total: ', mediaalumnos(mt, na):0:2)
+    else
+    begin
+        writeln('No hay alumnos.');
+        exit;
+    end;
+
     writeln('Mejor: ', medianotas(a):0:2);
     writeln('Mejor alumno:');
     write('NIF ', a.nif.numero, ' ');
-    write(a.nif.letra, ' ', 'Curso ');
+    write(a.nif.letra, ' Curso ');
     writeln(a.curso, ' ', a.grupo);
+
     writeln('Matricula ', a.matricula);
+
     for i := 1 to NumNotas do
     begin
-        write(a.nota[i].asignatura, ' ');
-        writeln(a.nota[i].numero:0:2);
+        write(copia.nota[i].asignatura, ' ');
+        writeln(copia.nota[i].numero:0:2);
     end;
 end;
 
@@ -178,17 +195,22 @@ begin
     mediatotal := 0.0;
 
     leeralumno(a, ok);
-    best := a;
+
+    { MODIFICACIÓN: solo inicializamos best si el primer alumno es válido }
+    if ok then
+        best := a;
 
     while ok do
     begin
         mediatotal := mediatotal + medianotas(a);
         numalumnos := numalumnos + 1;
-        leeralumno(a, ok);
+
+        { MODIFICACIÓN: comparación ANTES de leer el siguiente alumno
+          para evitar usar datos inválidos o FIN }
         if medianotas(a) >= medianotas(best) then
-        begin
             best := a;
-        end;
+
+        leeralumno(a, ok);
     end;
 
     escribirnotas(best, mediatotal, numalumnos);
