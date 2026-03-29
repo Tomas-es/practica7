@@ -48,23 +48,52 @@ type
         nota: array[1..NumNotas] of TipoNotas;
     end;
 
+{ ================== NUEVO: INSTRUCCIONES ================== }
+{ Se añaden para que el usuario use números en lugar de texto,
+  evitando problemas con acentos y errores de escritura }
+procedure instrucciones;
+begin
+  writeln('===== INSTRUCCIONES =====');
+  writeln('Introduce los datos usando numeros:');
+  writeln('Entrada / Matricula:');
+  writeln('  1 - Extraordinaria');
+  writeln('  2 - Ordinaria');
+  writeln('  0 - FIN (solo en entrada)');
+  writeln;
+  writeln('Asignaturas:');
+  writeln('  1 - Matematicas');
+  writeln('  2 - Fisica');
+  writeln('  3 - Geografia');
+  writeln('=========================');
+  writeln;
+end;
+
+{ ================== NUEVO: FUNCION PARA MOSTRAR ENUM ================== }
+{ Convierte la asignatura (enum) a texto legible }
+function asignaturaToStr(a: TipoAsignatura): string;
+begin
+  case a of
+    Matematicas: asignaturaToStr := 'Matematicas';
+    Fisica: asignaturaToStr := 'Fisica';
+    Geografia: asignaturaToStr := 'Geografia';
+  end;
+end;
+
 procedure leeralumno(var a: TipoAlumno; var ok: boolean);
 var
-  s: string;
+  opcion: integer; { MODIFICACIÓN: usamos enteros en lugar de strings }
   i: integer;
 begin
-  writeln('Introduce el tipo de entrada (Extraordinaria, Ordinaria o FIN):');
-  readln(s);
+  writeln('Introduce el tipo de entrada:');
+  readln(opcion);
 
-  if s = 'Extraordinaria' then
-    a.entrada := Extraordinaria
-  else if s = 'Ordinaria' then
-    a.entrada := Ordinaria
-  else if s = 'FIN' then
-    a.entrada := FIN
+  { MODIFICACIÓN: uso de menú numérico en lugar de texto }
+  case opcion of
+    1: a.entrada := Extraordinaria;
+    2: a.entrada := Ordinaria;
+    0: a.entrada := FIN;
   else
-  begin
-    writeln('Entrada no válida.');
+    writeln('Opcion no valida.');
     ok := false;
     exit;
   end;
@@ -73,21 +102,25 @@ begin
 
   if ok then
   begin
-    { MODIFICACIÓN: ahora sí leemos la matrícula en lugar de asignarla automáticamente }
-    writeln('Introduce matrícula (Extraordinaria u Ordinaria):');
-    readln(s);
-    if s = 'Extraordinaria' then
-      a.matricula := Extraordinaria
-    else
-      a.matricula := Ordinaria;
+    { MODIFICACIÓN: lectura de matrícula mediante número }
+    writeln('Introduce matricula:');
+    readln(opcion);
 
-    writeln('Introduce curso (número entero):');
+    case opcion of
+      1: a.matricula := Extraordinaria;
+      2: a.matricula := Ordinaria;
+    else
+      writeln('Opcion no valida. Se asigna Ordinaria.');
+      a.matricula := Ordinaria;
+    end;
+
+    writeln('Introduce curso (numero entero):');
     readln(a.curso);
 
     writeln('Introduce grupo (una letra):');
     readln(a.grupo);
 
-    writeln('Introduce NIF número menor que 1000 en esta practica:');
+    writeln('Introduce NIF numero menor que 1000:');
     readln(a.nif.numero);
 
     writeln('Introduce NIF letra:');
@@ -95,18 +128,16 @@ begin
 
     for i := 1 to NumNotas do
     begin
-      writeln('Introduce asignatura ', i, ' (Matematicas, Fisica, Geografia):');
-      readln(s);
+      writeln('Introduce asignatura ', i, ':');
+      readln(opcion);
 
-      if s = 'Matematicas' then
-        a.nota[i].asignatura := Matematicas
-      else if s = 'Fisica' then
-        a.nota[i].asignatura := Fisica
-      else if s = 'Geografia' then
-        a.nota[i].asignatura := Geografia
+      { MODIFICACIÓN: asignaturas por número en lugar de texto }
+      case opcion of
+        1: a.nota[i].asignatura := Matematicas;
+        2: a.nota[i].asignatura := Fisica;
+        3: a.nota[i].asignatura := Geografia;
       else
-      begin
-        writeln('Asignatura no válida. Se asigna Matematicas por defecto.');
+        writeln('Opcion no valida. Se asigna Matematicas.');
         a.nota[i].asignatura := Matematicas;
       end;
 
@@ -155,11 +186,11 @@ var
     i: integer;
     copia: TipoAlumno;
 begin
-    { MODIFICACIÓN: trabajamos con una copia para no alterar el orden original }
+    { MODIFICACIÓN: copia para no alterar el original }
     copia := a;
     ordenarnotas(copia);
 
-    { MODIFICACIÓN: control de división por cero }
+    { MODIFICACIÓN: evitar división por cero }
     if na > 0 then
         writeln('Media total: ', mediaalumnos(mt, na):0:2)
     else
@@ -178,7 +209,8 @@ begin
 
     for i := 1 to NumNotas do
     begin
-        write(copia.nota[i].asignatura, ' ');
+        { MODIFICACIÓN: usamos función para mostrar texto en lugar del enum }
+        write(asignaturaToStr(copia.nota[i].asignatura), ' ');
         writeln(copia.nota[i].numero:0:2);
     end;
 end;
@@ -191,12 +223,15 @@ var
     mediatotal: real;
 
 begin
+    { MODIFICACIÓN: mostramos instrucciones al inicio }
+    instrucciones;
+
     numalumnos := 0;
     mediatotal := 0.0;
 
     leeralumno(a, ok);
 
-    { MODIFICACIÓN: solo inicializamos best si el primer alumno es válido }
+    { MODIFICACIÓN: inicialización segura }
     if ok then
         best := a;
 
@@ -205,8 +240,7 @@ begin
         mediatotal := mediatotal + medianotas(a);
         numalumnos := numalumnos + 1;
 
-        { MODIFICACIÓN: comparación ANTES de leer el siguiente alumno
-          para evitar usar datos inválidos o FIN }
+        { MODIFICACIÓN: comparación antes de leer siguiente }
         if medianotas(a) >= medianotas(best) then
             best := a;
 
