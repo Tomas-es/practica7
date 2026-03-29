@@ -1,0 +1,12 @@
+Instalar git
+alta con la cuenta de Tomases
+crear proyecto proyecto7
+generar cambios:
+    cambiar de lista a array
+    utilización de los acentos
+    instrucciones en pantalla al inicio del programa
+    seleccionar elementos de una lista numerada
+    comentar todo el programa
+        Comentar las funciones y protocolos
+        Comentar las estructuras de datos
+        Comentar las razones
